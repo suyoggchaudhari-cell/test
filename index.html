@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRISPR-Cas9 Master Module</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Global Styles */
+        body {
+            background-color: #020617;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3, h4, .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64ffda; }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(100, 255, 218, 0.1);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .glass-panel:hover {
+            transform: translateY(-5px);
+            border-color: rgba(100, 255, 218, 0.4);
+        }
+
+        /* Highlights */
+        .text-accent { color: #64ffda; }
+        .bg-accent { background-color: #64ffda; }
+
+        /* Game Specific */
+        .scanner-mask {
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        // --- SCROLL HELPER ---
+        const scrollToSection = (id) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        };
+
+        // --- COMPONENTS ---
+
+        const Navbar = () => (
+            <nav className="fixed top-0 w-full z-50 glass border-b border-white/5">
+                <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => scrollToSection('intro')}>
+                        <i className="fa-solid fa-dna text-accent text-2xl"></i>
+                        <span className="font-bold text-xl tracking-tight">CRISPR<span className="text-slate-400">LABS</span></span>
+                    </div>
+                    <div className="hidden md:flex gap-6 text-xs font-bold uppercase tracking-widest text-slate-400">
+                        <button onClick={() => scrollToSection('history')} className="hover:text-accent transition-colors">History</button>
+                        <button onClick={() => scrollToSection('mechanism')} className="hover:text-accent transition-colors">Mechanism</button>
+                        <button onClick={() => scrollToSection('applications')} className="hover:text-accent transition-colors">Applications</button>
+                        <button onClick={() => scrollToSection('simulation')} className="hover:text-accent transition-colors">Simulation</button>
+                        <button onClick={() => scrollToSection('quiz')} className="text-accent hover:text-white transition-colors border border-accent px-4 py-2 rounded-full hover:bg-accent/10">Take Quiz</button>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        const Hero = () => (
+            <section id="intro" className="min-h-screen flex items-center justify-center pt-20 relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
+                <div className="absolute w-96 h-96 bg-emerald-500/10 rounded-full blur-[100px] top-1/4 left-1/4"></div>
+                
+                <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+                    <span className="inline-block py-1 px-3 rounded-full bg-emerald-900/30 border border-emerald-500/30 text-emerald-400 text-xs font-mono mb-6">
+                        GENOMIC ENGINEERING MODULE v2.0
+                    </span>
+                    <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight">
+                        Precision Editing at the <br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#64ffda] to-blue-500">Molecular Level</span>
+                    </h1>
+                    <p className="text-lg text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+                        Explore the revolutionary CRISPR-Cas9 technology. From its bacterial origins to modern gene therapy, master the science and perform a virtual edit.
+                    </p>
+                    <div className="flex justify-center gap-4">
+                        <button 
+                            onClick={() => scrollToSection('simulation')} 
+                            className="px-8 py-4 bg-[#64ffda] text-[#020617] font-bold rounded-lg hover:bg-[#4cc9ac] transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(100,255,218,0.3)]"
+                        >
+                            Start Simulation
+                        </button>
+                        <button 
+                            onClick={() => scrollToSection('quiz')} 
+                            className="px-8 py-4 glass text-white font-bold rounded-lg hover:bg-white/5 transition-all"
+                        >
+                            Take Quiz
+                        </button>
+                    </div>
+                </div>
+            </section>
+        );
+
+        const HistorySection = () => (
+            <section id="history" className="py-24 bg-[#050c18] border-t border-white/5">
+                <div className="max-w-5xl mx-auto px-6">
+                    <h2 className="text-3xl font-bold text-white mb-2">Discovery Timeline</h2>
+                    <div className="h-1 w-20 bg-accent rounded-full mb-12"></div>
+                    <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent">
+                        <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-slate-900 group-hover:bg-accent/20 group-hover:border-accent transition-colors shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                                <span className="text-xs font-bold text-slate-300">1987</span>
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] glass-panel p-6 rounded-xl">
+                                <h4 className="text-accent font-bold mb-1">First Observation</h4>
+                                <p className="text-sm text-slate-400">Yoshizumi Ishino discovers "peculiar" clustered repeats in <em>E. coli</em>.</p>
+                            </div>
+                        </div>
+                        <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-slate-900 group-hover:bg-accent/20 group-hover:border-accent transition-colors shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                                <span className="text-xs font-bold text-slate-300">2005</span>
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] glass-panel p-6 rounded-xl">
+                                <h4 className="text-accent font-bold mb-1">Immune System Hypothesis</h4>
+                                <p className="text-sm text-slate-400">Francisco Mojica proposes CRISPR is an adaptive bacterial immune system.</p>
+                            </div>
+                        </div>
+                        <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-slate-900 group-hover:bg-accent/20 group-hover:border-accent transition-colors shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                                <span className="text-xs font-bold text-accent">2012</span>
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] glass-panel p-6 rounded-xl border-accent/30">
+                                <h4 className="text-accent font-bold mb-1">Programmable Editing</h4>
+                                <p className="text-sm text-slate-400">Doudna & Charpentier prove Cas9 can be programmed to cut specific DNA.</p>
+                            </div>
+                        </div>
+                        <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white/10 bg-slate-900 group-hover:bg-accent/20 group-hover:border-accent transition-colors shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                                <span className="text-xs font-bold text-slate-300">2023</span>
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] glass-panel p-6 rounded-xl">
+                                <h4 className="text-accent font-bold mb-1">FDA Approval</h4>
+                                <p className="text-sm text-slate-400">Casgevy becomes the first CRISPR therapy approved for Sickle Cell Disease.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        const MechanismSection = () => (
+            <section id="mechanism" className="py-24 bg-[#020617] border-t border-white/5">
+                <div className="max-w-5xl mx-auto px-6">
+                    <div className="grid md:grid-cols-2 gap-16 items-center">
+                        <div className="space-y-6">
+                            <h2 className="text-3xl font-bold text-white mb-2">The Molecular Machinery</h2>
+                            <div className="h-1 w-20 bg-accent rounded-full"></div>
+                            <div className="space-y-4 text-slate-300 leading-relaxed">
+                                <p>At its core, <strong className="text-white">CRISPR-Cas9</strong> is a search-and-replace tool for DNA.</p>
+                                <ul className="space-y-3 mt-4">
+                                    <li className="flex gap-3">
+                                        <i className="fa-solid fa-scissors mt-1 text-red-400"></i>
+                                        <div><strong className="text-white block">Cas9 Protein</strong><span className="text-sm">The "hardware." An enzyme that cuts DNA.</span></div>
+                                    </li>
+                                    <li className="flex gap-3">
+                                        <i className="fa-solid fa-map mt-1 text-accent"></i>
+                                        <div><strong className="text-white block">Guide RNA (gRNA)</strong><span className="text-sm">The "software." Guides Cas9 to the target.</span></div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div className="relative glass p-8 rounded-2xl border border-white/10">
+                            <h3 className="font-mono text-sm text-accent mb-4 border-b border-white/10 pb-2">WORKFLOW STEPS</h3>
+                            <div className="space-y-6">
+                                <div className="flex gap-4"><div className="w-8 h-8 rounded bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm shrink-0">1</div><p className="text-sm text-slate-300"><strong>Binding:</strong> Scans for PAM (NGG).</p></div>
+                                <div className="flex gap-4"><div className="w-8 h-8 rounded bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-sm shrink-0">2</div><p className="text-sm text-slate-300"><strong>Unwinding:</strong> Helix opens if seed matches.</p></div>
+                                <div className="flex gap-4"><div className="w-8 h-8 rounded bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-sm shrink-0">3</div><p className="text-sm text-slate-300"><strong>Cleavage:</strong> Double Strand Break (DSB).</p></div>
+                                <div className="flex gap-4"><div className="w-8 h-8 rounded bg-green-500/20 text-green-400 flex items-center justify-center font-bold text-sm shrink-0">4</div><p className="text-sm text-slate-300"><strong>Repair:</strong> NHEJ (Error-prone) or HDR (Precise).</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        const ApplicationsSection = () => (
+            <section id="applications" className="py-24 bg-[#050c18] border-t border-white/5">
+                <div className="max-w-6xl mx-auto px-6">
+                    <h2 className="text-3xl font-bold text-center text-white mb-2">Real-World Applications</h2>
+                    <div className="h-1 w-20 bg-accent rounded-full mx-auto mb-16"></div>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        <div className="glass-panel p-8 rounded-2xl flex flex-col h-full">
+                            <div className="w-14 h-14 bg-red-500/10 rounded-lg flex items-center justify-center mb-6"><i className="fa-solid fa-heart-pulse text-2xl text-red-400"></i></div>
+                            <h3 className="text-xl font-bold text-white mb-3">Therapeutics</h3>
+                            <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">Exa-cel treats Sickle Cell Disease by editing stem cells.</p>
+                        </div>
+                        <div className="glass-panel p-8 rounded-2xl flex flex-col h-full">
+                            <div className="w-14 h-14 bg-green-500/10 rounded-lg flex items-center justify-center mb-6"><i className="fa-solid fa-wheat-awn text-2xl text-green-400"></i></div>
+                            <h3 className="text-xl font-bold text-white mb-3">Agriculture</h3>
+                            <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">Drought-resistant crops and non-browning mushrooms.</p>
+                        </div>
+                        <div className="glass-panel p-8 rounded-2xl flex flex-col h-full">
+                            <div className="w-14 h-14 bg-blue-500/10 rounded-lg flex items-center justify-center mb-6"><i className="fa-solid fa-flask text-2xl text-blue-400"></i></div>
+                            <h3 className="text-xl font-bold text-white mb-3">Diagnostics</h3>
+                            <p className="text-sm text-slate-400 leading-relaxed mb-4 flex-grow">SHERLOCK systems detect viral RNA rapidly.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        const EthicsSection = () => (
+            <section id="ethics" className="py-24 bg-[#020617] border-t border-white/5 relative overflow-hidden">
+                 <div className="max-w-4xl mx-auto px-6 relative z-10">
+                    <div className="glass p-10 rounded-3xl border-l-4 border-yellow-500">
+                        <div className="flex items-start gap-6">
+                            <div className="hidden md:flex w-16 h-16 bg-yellow-500/10 rounded-full items-center justify-center shrink-0"><i className="fa-solid fa-scale-balanced text-3xl text-yellow-500"></i></div>
+                            <div>
+                                <h2 className="text-2xl font-bold text-white mb-4">Ethical Considerations</h2>
+                                <p className="text-slate-300 leading-relaxed mb-6">Primary concern: <strong>Germline Editing</strong>—heritable changes to future generations.</p>
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="bg-black/40 p-4 rounded-lg"><h4 className="text-white font-bold mb-2 text-sm">Off-Target Effects</h4><p className="text-xs text-slate-400">Unintended cuts in the genome.</p></div>
+                                    <div className="bg-black/40 p-4 rounded-lg"><h4 className="text-white font-bold mb-2 text-sm">Designer Babies</h4><p className="text-xs text-slate-400">Non-therapeutic enhancements.</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                 </div>
+            </section>
+        );
+
+        // --- GAME COMPONENT ---
+        const Cas9SurgeonGame = () => {
+            const [gamePhase, setGamePhase] = useState('INTRO');
+            const [genomeString, setGenomeString] = useState("");
+            const [targetDNA, setTargetDNA] = useState("");
+            const [repairDNA, setRepairDNA] = useState("");
+            const [expectedgRNA, setExpectedgRNA] = useState([]);
+            const [scanPosition, setScanPosition] = useState(0);
+            const [userSequence, setUserSequence] = useState(Array(7).fill(''));
+            const [matchIndex, setMatchIndex] = useState(0);
+            const [repairSequence, setRepairSequence] = useState(Array(7).fill(''));
+            const [repairIndex, setRepairIndex] = useState(0);
+            const [errorIndex, setErrorIndex] = useState(null);
+            const BASE_WIDTH = 36; 
+            const SCANNER_WINDOW_WIDTH = BASE_WIDTH * 7; 
+
+            const generateNewMission = useCallback((shouldResetPhase = false) => {
+                const bases = ['A', 'T', 'C', 'G'];
+                const matchMap = { 'G': 'C', 'A': 'T', 'T': 'A', 'C': 'G' };
+                const newGenome = Array.from({ length: 60 }, () => bases[Math.floor(Math.random() * 4)]).join('');
+                const startIndex = Math.floor(Math.random() * (newGenome.length - 20)) + 5;
+                const newTarget = newGenome.slice(startIndex, startIndex + 7);
+                const newgRNA = newTarget.split('').map(c => matchMap[c]);
+                let newRepair = "";
+                do { newRepair = Array.from({ length: 7 }, () => bases[Math.floor(Math.random() * 4)]).join(''); } while (newRepair === newTarget);
+                setGenomeString(newGenome);
+                setTargetDNA(newTarget);
+                setRepairDNA(newRepair);
+                setExpectedgRNA(newgRNA);
+                setScanPosition(0);
+                setUserSequence(Array(7).fill(''));
+                setMatchIndex(0);
+                setRepairSequence(Array(7).fill(''));
+                setRepairIndex(0);
+                setErrorIndex(null);
+                if (shouldResetPhase) { setGamePhase('SCAN'); }
+            }, []);
+
+            useEffect(() => { generateNewMission(false); }, [generateNewMission]);
+
+            const isScanningMatch = genomeString.slice(scanPosition, scanPosition + 7) === targetDNA;
+
+            const handleMatchClick = (base) => {
+                if (matchIndex >= 7) return;
+                if (base === expectedgRNA[matchIndex]) {
+                    const nextSeq = [...userSequence];
+                    nextSeq[matchIndex] = base;
+                    setUserSequence(nextSeq);
+                    setErrorIndex(null);
+                    if (matchIndex === 6) { setTimeout(() => setGamePhase('CLEAVE'), 600); } else { setMatchIndex(matchIndex + 1); }
+                } else { setErrorIndex(matchIndex); setTimeout(() => setErrorIndex(null), 500); }
+            };
+
+            const handleRepairClick = (base) => {
+                if (repairIndex >= 7) return;
+                if (base === repairDNA[repairIndex]) {
+                    const nextSeq = [...repairSequence];
+                    nextSeq[repairIndex] = base;
+                    setRepairSequence(nextSeq);
+                    setErrorIndex(null);
+                    if (repairIndex === 6) { setTimeout(() => setGamePhase('SUCCESS'), 600); } else { setRepairIndex(repairIndex + 1); }
+                } else { setErrorIndex(repairIndex); setTimeout(() => setErrorIndex(null), 500); }
+            };
+
+            return (
+                <div className="max-w-5xl mx-auto">
+                    <div className="glass rounded-[2rem] p-6 md:p-10 border border-white/10 shadow-2xl relative overflow-hidden bg-[#050c18]">
+                        <div className="text-center mb-8">
+                            <div className="inline-block px-3 py-1 bg-[#64ffda]/10 border border-[#64ffda]/20 rounded-full text-[10px] text-[#64ffda] font-mono tracking-widest uppercase mb-4">Interactive Lab</div>
+                            <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">
+                                {gamePhase === 'INTRO' && "CRISPR-Cas9 Simulator"}
+                                {gamePhase === 'SCAN' && "Phase 1: Genomic Interrogation"}
+                                {gamePhase === 'MATCH' && "Phase 2: Molecular Binding"}
+                                {gamePhase === 'CLEAVE' && "Phase 3: Catalytic Cleavage"}
+                                {gamePhase === 'EDIT' && "Phase 4: Template Insertion"}
+                                {gamePhase === 'SUCCESS' && "Verification Successful"}
+                            </h3>
+                            <p className="text-slate-300 mt-2 text-sm max-w-md mx-auto font-medium leading-relaxed">
+                                {gamePhase === 'INTRO' && "Step into the role of a molecular surgeon. Find the target sequence, bind the guide RNA, and execute the edit."}
+                                {gamePhase === 'SCAN' && `Locate the target motif in the genome strand: ${targetDNA}`}
+                                {gamePhase === 'MATCH' && `Synthesize the complementary RNA strand to lock the Cas9 complex.`}
+                                {gamePhase === 'CLEAVE' && "Sequence match confirmed. Cas9 domains HNH and RuvC are primed for cleavage."}
+                                {gamePhase === 'EDIT' && `Insert the repair template sequence: ${repairDNA}`}
+                                {gamePhase === 'SUCCESS' && "Genetic integrity restored. The edit has been successfully integrated into the host genome."}
+                            </p>
+                        </div>
+                        <div className="min-h-[350px] flex flex-col items-center justify-center bg-black/20 rounded-xl border border-white/5 p-4">
+                            {gamePhase === 'INTRO' && (
+                                <button onClick={() => setGamePhase('SCAN')} className="px-10 py-5 bg-gradient-to-r from-[#64ffda] to-[#2dd4bf] text-[#0a192f] font-black rounded-2xl hover:scale-105 transition-all shadow-[0_0_30px_rgba(100,255,218,0.4)]">Launch Protocol <i className="fa-solid fa-play ml-2"></i></button>
+                            )}
+                            {gamePhase === 'SCAN' && (
+                                <div className="w-full space-y-8 animate-fadeIn">
+                                <div className="flex flex-col items-center">
+                                    <div className="relative h-32 bg-black/40 border-y border-white/10 scanner-mask overflow-hidden flex items-center justify-center w-full">
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"><div className={`h-full border-x-4 transition-all duration-300 relative ${isScanningMatch ? 'border-[#64ffda] bg-[#64ffda]/10 shadow-[0_0_25px_rgba(100,255,218,0.2)]' : 'border-white/20 bg-white/5'}`} style={{ width: `${SCANNER_WINDOW_WIDTH + 8}px` }}><div className="absolute -top-6 left-0 right-0 text-center"><span className={`text-[9px] font-black uppercase tracking-[0.3em] ${isScanningMatch ? 'text-[#64ffda]' : 'text-slate-500'}`}>Target Window</span></div></div></div>
+                                    <div className="relative overflow-hidden h-full flex items-center" style={{ width: `${SCANNER_WINDOW_WIDTH}px` }}><div className="flex absolute transition-transform duration-300 ease-out left-0" style={{ transform: `translateX(-${scanPosition * BASE_WIDTH}px)` }}>{genomeString.split('').map((base, i) => { const isActive = i >= scanPosition && i < scanPosition + 7; return (<div key={i} className={`flex-none h-14 flex items-center justify-center font-mono font-black text-2xl transition-all duration-300 ${isActive ? (isScanningMatch ? 'text-white' : 'text-[#64ffda]') : 'text-slate-600'}`} style={{ width: `${BASE_WIDTH}px` }}>{base}</div>); })}</div></div>
+                                    </div>
+                                </div>
+                                <div className="flex flex-col items-center gap-6"><div className="w-full max-w-md flex items-center gap-4"><button onClick={() => setScanPosition(p => Math.max(0, p - 1))} className="w-10 h-10 glass rounded-lg text-[#64ffda] hover:bg-[#64ffda]/20"><i className="fa-solid fa-chevron-left"></i></button><div className="flex-grow h-2 bg-white/10 rounded-full relative"><div className="absolute inset-y-0 left-0 bg-[#64ffda] transition-all duration-200 rounded-full" style={{ width: `${(scanPosition / (genomeString.length - 7)) * 100}%` }}></div><input type="range" min="0" max={genomeString.length - 7} value={scanPosition} onChange={e => setScanPosition(parseInt(e.target.value))} className="absolute inset-0 w-full opacity-0 cursor-pointer z-10" /></div><button onClick={() => setScanPosition(p => Math.min(genomeString.length - 7, p + 1))} className="w-10 h-10 glass rounded-lg text-[#64ffda] hover:bg-[#64ffda]/20"><i className="fa-solid fa-chevron-right"></i></button></div><button disabled={!isScanningMatch} onClick={() => setGamePhase('MATCH')} className={`px-8 py-3 rounded-lg font-bold text-xs uppercase tracking-widest transition-all ${isScanningMatch ? 'bg-[#64ffda] text-[#0a192f] hover:scale-105 shadow-lg shadow-[#64ffda]/20' : 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'}`}>{isScanningMatch ? "Lock Target" : "Scanning..."}</button></div>
+                                </div>
+                            )}
+                            {gamePhase === 'MATCH' && (
+                                <div className="w-full space-y-8 animate-fadeIn">
+                                <div className="flex flex-col items-center gap-4"><div className="flex justify-center gap-2">{targetDNA.split('').map((base, i) => (<div key={i} className="w-10 h-14 bg-slate-900 border border-white/10 rounded-lg flex flex-col items-center justify-center"><span className="text-[6px] text-slate-500 font-bold mb-1 uppercase">Target</span><span className="text-xl font-black text-[#bd93f9]">{base}</span></div>))}</div><div className="flex justify-center gap-2">{userSequence.map((base, i) => (<div key={i} className={`w-10 h-14 rounded-lg border-2 flex flex-col items-center justify-center transition-all ${errorIndex === i ? 'border-red-500 animate-shake' : (base ? 'border-[#64ffda] bg-[#64ffda]/10' : 'border-white/5 bg-slate-900')} ${i === matchIndex ? 'border-dashed border-[#64ffda] animate-pulse' : ''}`}><span className="text-[6px] text-slate-500 font-bold mb-1 uppercase">gRNA</span><span className="text-xl font-black text-white">{base || ''}</span></div>))}</div></div><div className="flex justify-center gap-3">{['A', 'T', 'C', 'G'].map(b => (<button key={b} onClick={() => handleMatchClick(b)} className="w-14 h-14 glass rounded-xl font-black text-lg text-white hover:bg-[#64ffda] hover:text-[#0a192f] transition-all active:scale-95">{b}</button>))}</div><div className="text-center"><p className="text-[10px] text-slate-500 font-mono uppercase tracking-widest">Select Complementary Base</p></div></div>
+                            )}
+                            {gamePhase === 'CLEAVE' && (
+                                <div className="text-center animate-fadeIn space-y-8"><div className="w-24 h-24 bg-red-500/10 border-4 border-red-500/30 rounded-full flex items-center justify-center mx-auto relative group"><div className="absolute inset-0 bg-red-500 rounded-full animate-ping opacity-20"></div><i className="fa-solid fa-scissors text-4xl text-red-500 group-hover:scale-110 transition-transform"></i></div><div className="space-y-4"><button onClick={() => setGamePhase('EDIT')} className="px-8 py-4 bg-red-600 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-red-500 hover:scale-105 transition-all shadow-xl shadow-red-900/30">Cut DNA Strands</button><p className="text-xs text-slate-500 font-mono">Target Acquired. Systems Ready.</p></div></div>
+                            )}
+                            {gamePhase === 'EDIT' && (
+                                <div className="w-full space-y-8 animate-fadeIn"><div className="flex justify-center gap-2">{repairSequence.map((base, i) => (<div key={i} className={`w-12 h-16 rounded-xl border-2 flex items-center justify-center text-2xl font-black transition-all ${errorIndex === i ? 'border-red-500 animate-shake' : (base ? 'border-[#64ffda] bg-[#64ffda] text-[#0a192f] shadow-[0_0_15px_#64ffda44]' : 'border-white/5 bg-slate-900 text-slate-800')}`}>{base || '+'}</div>))}</div><div className="flex justify-center gap-3">{['A', 'T', 'C', 'G'].map(b => (<button key={b} onClick={() => handleRepairClick(b)} className="w-14 h-14 glass rounded-xl font-black text-lg text-white hover:bg-white/10 transition-all active:scale-95">{b}</button>))}</div><div className="text-center p-4 bg-white/5 rounded-xl border border-white/5 max-w-sm mx-auto"><p className="text-[10px] text-slate-500 font-mono uppercase tracking-widest mb-1">Required Template (HDR)</p><p className="text-xl font-black text-[#64ffda] tracking-[0.3em]">{repairDNA}</p></div></div>
+                            )}
+                            {gamePhase === 'SUCCESS' && (
+                                <div className="text-center animate-fadeIn space-y-8"><div className="w-24 h-24 bg-[#64ffda]/20 border border-[#64ffda] rounded-full flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(100,255,218,0.2)]"><i className="fa-solid fa-dna text-4xl text-[#64ffda]"></i></div><div className="space-y-2"><h4 className="text-3xl font-black text-white tracking-tight">SUCCESS</h4><p className="text-slate-400 max-w-xs mx-auto text-sm">Gene successfully edited. <br/>High-Fidelity HDR integration confirmed.</p></div><button onClick={() => generateNewMission(true)} className="px-8 py-3 border border-[#64ffda] text-[#64ffda] rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-[#64ffda]/10 transition-all">Run Next Experiment</button></div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- QUIZ COMPONENT ---
+        const QuizSection = () => {
+            const questions = [
+                { q: "What acts as the 'scissors' in the CRISPR system?", a: ["Guide RNA", "Cas9 Protein", "PAM Sequence", "DNA"], correct: 1 },
+                { q: "Which component guides the complex to the target DNA?", a: ["Guide RNA (gRNA)", "Cas9", "Viral DNA", "Polymerase"], correct: 0 },
+                { q: "Where was CRISPR originally discovered?", a: ["Human Cells", "Bacteria", "Viruses", "Plants"], correct: 1 },
+                { q: "What year did Doudna & Charpentier publish their landmark paper?", a: ["1987", "2005", "2012", "2020"], correct: 2 },
+                { q: "What is the function of the PAM sequence?", a: ["Repairs DNA", "Allows Cas9 to bind", "Synthesizes RNA", "None"], correct: 1 },
+                { q: "What is the main ethical concern with Germline Editing?", a: ["High Cost", "Inheritable Changes", "Ineffectiveness", "Virus Use"], correct: 1 }
+            ];
+
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showScore, setShowScore] = useState(false);
+            const [selected, setSelected] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+
+            const handleAnswer = (index) => {
+                if (selected !== null) return;
+                setSelected(index);
+                const correct = index === questions[currentQ].correct;
+                setIsCorrect(correct);
+                if (correct) setScore(score + 1);
+
+                setTimeout(() => {
+                    if (currentQ < questions.length - 1) {
+                        setCurrentQ(currentQ + 1);
+                        setSelected(null);
+                        setIsCorrect(null);
+                    } else {
+                        setShowScore(true);
+                    }
+                }, 1500);
+            };
+
+            const resetQuiz = () => {
+                setCurrentQ(0);
+                setScore(0);
+                setShowScore(false);
+                setSelected(null);
+                setIsCorrect(null);
+            };
+
+            return (
+                <section id="quiz" className="py-24 bg-[#03091e] border-t border-white/5">
+                    <div className="max-w-3xl mx-auto px-6">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-bold text-white mb-2">Knowledge Check</h2>
+                            <div className="h-1 w-20 bg-accent rounded-full mx-auto"></div>
+                        </div>
+
+                        <div className="glass p-8 rounded-2xl relative overflow-hidden">
+                            {showScore ? (
+                                <div className="text-center py-10 animate-fadeIn">
+                                    <h3 className="text-4xl font-black text-white mb-4">Quiz Complete!</h3>
+                                    <p className="text-xl text-slate-300 mb-8">You scored <span className="text-accent font-bold">{score} / {questions.length}</span></p>
+                                    <button onClick={resetQuiz} className="px-8 py-3 bg-accent text-[#020617] font-bold rounded-lg hover:scale-105 transition-transform">Retry Quiz</button>
+                                </div>
+                            ) : (
+                                <div className="animate-fadeIn">
+                                    <div className="flex justify-between items-end mb-6">
+                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Question {currentQ + 1}/{questions.length}</span>
+                                        <span className="text-xs font-mono text-accent">Score: {score}</span>
+                                    </div>
+                                    <h3 className="text-xl font-bold text-white mb-8">{questions[currentQ].q}</h3>
+                                    <div className="grid gap-3">
+                                        {questions[currentQ].a.map((option, idx) => (
+                                            <button 
+                                                key={idx}
+                                                onClick={() => handleAnswer(idx)}
+                                                className={`p-4 rounded-xl text-left transition-all border ${
+                                                    selected === idx 
+                                                        ? (isCorrect ? 'bg-green-500/20 border-green-500 text-green-100' : 'bg-red-500/20 border-red-500 text-red-100')
+                                                        : 'bg-white/5 border-white/5 text-slate-300 hover:bg-white/10 hover:border-white/10'
+                                                }`}
+                                            >
+                                                {option}
+                                                {selected === idx && (
+                                                    <i className={`float-right mt-1 fa-solid ${isCorrect ? 'fa-check' : 'fa-xmark'}`}></i>
+                                                )}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const References = () => (
+            <footer id="references" className="py-20 border-t border-white/5 bg-[#020617]">
+                <div className="max-w-4xl mx-auto px-6">
+                    <div className="flex items-center gap-3 mb-8">
+                        <i className="fa-solid fa-book-journal-whills text-slate-500"></i>
+                        <h3 className="text-xl font-bold text-white">Selected References</h3>
+                    </div>
+                    <ul className="space-y-6 text-sm text-slate-400 font-light">
+                        <li className="pl-4 border-l-2 border-slate-700 hover:border-[#64ffda] transition-colors"><strong className="text-slate-200">Ishino, Y., et al. (1987).</strong> <br/>Nucleotide sequence of the iap gene... and its application to... Escherichia coli. <em className="block mt-1 text-slate-500">Journal of Bacteriology, 169(12), 5429-5433.</em></li>
+                        <li className="pl-4 border-l-2 border-slate-700 hover:border-[#64ffda] transition-colors"><strong className="text-slate-200">Jinek, M., et al. (2012).</strong> <br/>A programmable dual-RNA-guided DNA endonuclease in adaptive bacterial immunity. <em className="block mt-1 text-slate-500">Science, 337(6096), 816-821.</em></li>
+                        <li className="pl-4 border-l-2 border-slate-700 hover:border-[#64ffda] transition-colors"><strong className="text-slate-200">Frangoul, H., et al. (2021).</strong> <br/>CRISPR-Cas9 gene editing for sickle cell disease and β-thalassemia. <em className="block mt-1 text-slate-500">New England Journal of Medicine, 384(3), 252-260.</em></li>
+                        <li className="pl-4 border-l-2 border-slate-700 hover:border-[#64ffda] transition-colors"><strong className="text-slate-200">Doudna, J. A. (2020).</strong> <br/>The promise and challenge of therapeutic genome editing. <em className="block mt-1 text-slate-500">Nature, 578(7794), 229-236.</em></li>
+                    </ul>
+                    <div className="mt-16 text-center text-xs text-slate-600">
+                        <p>© 2024 Educational Bio-Simulations. Built for Google Sites.</p>
+                        <p className="mt-2 text-slate-500">Created by <strong className="text-slate-400">Suyog Chaudhari</strong> | Roll No: <span className="font-mono text-slate-400">DY23SBBU0BBT012</span></p>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        // --- MAIN APP ---
+        const App = () => {
+            return (
+                <div className="antialiased">
+                    <Navbar />
+                    <Hero />
+                    <HistorySection />
+                    <MechanismSection />
+                    <ApplicationsSection />
+                    <EthicsSection />
+                    <section id="simulation" className="py-24 bg-[#020617] relative">
+                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-600/5 rounded-full blur-[120px]"></div>
+                         <div className="relative z-10 px-6"><Cas9SurgeonGame /></div>
+                    </section>
+                    <QuizSection />
+                    <References />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
